@@ -50,6 +50,7 @@ Drew outlined [6 context engineering techniques](https://www.dbreunig.com/2025/0
 * Context Pruning
 * Context Summarization
 * Context Offloading
+* Context Compression *(contributed — local, no extra LLM call)*
 
 We implement each of these techniques in a set of Jupyter notebooks using LangGraph, as outlined below.
 
@@ -157,7 +158,29 @@ This low-level control makes it easy to implement each of the context engineerin
 
 **Benefits**: Enables agents to maintain research plans, accumulate findings, and access previous work across multiple interactions, similar to how Anthropic's multi-agent researcher and products like ChatGPT implement memory.
 
+### 7. Context Compression
+**Notebook**: [notebooks/07-context-compression.ipynb](notebooks/07-context-compression.ipynb)
+
+*Context Compression is the act of statistically reducing tool output size while preserving the information the LLM needs to answer the user's question.*
+
+**Implementation**: Replaces the LLM-based pruning/summarization step with local compression using [Headroom](https://github.com/chopratejas/headroom). The agent structure is identical to notebooks 04 and 05 — only the tool processing node changes.
+
+**Key Components**:
+- [Headroom](https://github.com/chopratejas/headroom) `compress()` function for automatic content-aware compression
+- Statistical JSON analysis (SmartCrusher) for structured tool outputs
+- ML-based token compression (Kompress/ModernBERT) for text content
+- Diversity-aware sizing: keeps all items when they're unique (e.g., RAG chunks), compresses text within each
+
+**Key Differences from Pruning/Summarization**:
+- **No extra LLM call**: Compression runs locally — no GPT-4o-mini call per tool result
+- **No additional cost**: Zero API charges for the compression step
+- **Content-aware**: Auto-detects content type (JSON, code, logs, text) and routes to the optimal compressor
+- **Reversible**: CCR (Compress-Cache-Retrieve) stores originals for on-demand retrieval
+
+**Trade-off**: Pruning/summarization achieve higher compression (56-68%) by using an LLM to judge relevance. Compression achieves 30-40% without any LLM call — faster and free.
+
 ## References
 
 - [How to Fix Your Context](https://www.dbreunig.com/2025/06/26/how-to-fix-your-context.html) by Drew Breunig
 - [How Contexts Fail and How to Fix Them](https://www.dbreunig.com/2025/06/22/how-contexts-fail-and-how-to-fix-them.html) by Drew Breunig
+- [Headroom: The Context Optimization Layer](https://github.com/chopratejas/headroom) — open-source multi-algorithm compression

@@ -13,6 +13,9 @@ langchain-tavily >= 0.2.10
 # Data validation and type checking
 pydantic>=2.0.0
 
+# Context compression (notebook 07)
+headroom-ai[all]>=0.5.6
+
 # Optional dependencies for examples
 pandas>=2.0.0
 numpy>=1.24.0
